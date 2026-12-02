@@ -36,14 +36,14 @@ interface CheckoutArgs {
 export const createResolvers = (orderService: OrderService, authService: AuthService, promoService: PromoService) => {
   const extractUserIdFromToken = (context: GraphQLContext): string | null => {
     const authHeader = context.req.headers.authorization;
-    if (!authHeader ?? !authHeader.startsWith('Bearer ')) {
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
       return null;
     }
 
     const token = authHeader.substring(7);
     const decoded = authService.verifyToken(token);
 
-    if (!decoded ?? !decoded.userId) {
+    if (!decoded || !decoded.userId) {
       return null;
     }
 

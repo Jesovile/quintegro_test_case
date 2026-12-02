@@ -2,7 +2,7 @@
 import { useParams, useHistory } from 'react-router-dom'
 import { useQuery } from '@apollo/client'
 import { GET_ORDER } from '../graphql/queries'
-import type { Order } from '../graphql/types'
+import type { Order, GetOrderResult, GetOrderVars } from '../graphql/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Loader2, CheckCircle2 } from 'lucide-react'
@@ -15,7 +15,7 @@ const ConfirmationPage = () => {
   const { orderId } = useParams<ConfirmationParams>()
   const history = useHistory()
 
-  const { loading, error, data } = useQuery(GET_ORDER, {
+  const { loading, error, data } = useQuery<GetOrderResult, GetOrderVars>(GET_ORDER, {
     variables: { orderId },
     skip: !orderId,
     errorPolicy: 'all'

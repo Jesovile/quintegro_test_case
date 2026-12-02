@@ -3,7 +3,7 @@ import { Plus, Minus, Trash2 } from 'lucide-react'
 import { useMutation } from '@apollo/client'
 import { useHistory } from 'react-router-dom'
 import { DELETE_PRODUCT_FROM_ORDER } from '../graphql/mutations'
-import type { Product } from '../graphql/types'
+import type { Product, DeleteProductVars, DeleteProductResult } from '../graphql/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
@@ -25,7 +25,7 @@ const OrderListItem: FC<OrderListItemProps> = ({ product, amount, price, orderId
   const [currentAmount, setCurrentAmount] = useState(amount)
   const history = useHistory()
 
-  const [deleteProduct] = useMutation(DELETE_PRODUCT_FROM_ORDER, {
+  const [deleteProduct] = useMutation<DeleteProductResult, DeleteProductVars>(DELETE_PRODUCT_FROM_ORDER, {
     onCompleted: () => {
       onDelete(product.id)
     },

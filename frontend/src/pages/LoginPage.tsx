@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { useHistory } from 'react-router-dom'
 import { useMutation } from '@apollo/client'
 import { LOGIN } from '../graphql/mutations'
+import type { LoginMutationResult, LoginMutationVars } from '../graphql/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -12,7 +13,7 @@ const LoginPage: React.FC = () => {
   const [error, setError] = useState('')
   const history = useHistory()
 
-  const [loginMutation, { loading: isLoading }] = useMutation(LOGIN, {
+  const [loginMutation, { loading: isLoading }] = useMutation<LoginMutationResult, LoginMutationVars>(LOGIN, {
     onCompleted: (data) => {
       localStorage.setItem('auth_token', data.login.token)
       history.push('/')

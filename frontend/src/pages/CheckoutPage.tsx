@@ -3,7 +3,7 @@ import { useParams, useHistory } from 'react-router-dom'
 import { useQuery, useMutation } from '@apollo/client'
 import { GET_ORDER } from '../graphql/queries'
 import { CHECKOUT } from '../graphql/mutations'
-import type { Order, ShippingAddress, PaymentMethod, CheckoutResult } from '../graphql/types'
+import type { Order, ShippingAddress, PaymentMethod, CheckoutMutationResult, CheckoutVars, GetOrderResult, GetOrderVars } from '../graphql/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -40,13 +40,13 @@ const CheckoutPage: FC = () => {
   const [formError, setFormError] = useState('')
   const [paymentError, setPaymentError] = useState('')
 
-  const { loading, error, data } = useQuery(GET_ORDER, {
+  const { loading, error, data } = useQuery<GetOrderResult, GetOrderVars>(GET_ORDER, {
     variables: { orderId },
     skip: !orderId,
     errorPolicy: 'all'
   })
 
-  const [checkout, { loading: isSubmitting }] = useMutation<{ checkout: CheckoutResult }>(CHECKOUT, {
+  const [checkout, { loading: isSubmitting }] = useMutation<CheckoutMutationResult, CheckoutVars>(CHECKOUT, {
     onCompleted: (result) => {
       const { payment, order } = result.checkout
       if (payment.status === 'declined') {

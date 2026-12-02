@@ -16,6 +16,7 @@ import { PromoController } from './controllers/promoController';
 import { AuthService } from './services/authService';
 import { OrderService } from './services/orderService';
 import { PromoService } from './services/promoService';
+import { MockPaymentProvider } from './services/paymentProvider';
 import { InMemoryUserRepository, InMemoryAuthRepository, InMemoryOrderRepository, InMemoryProductRepository, InMemoryPromoRepository } from './repositories/implementations';
 
 export class App {
@@ -35,13 +36,13 @@ export class App {
     this.app.use(cors());
     this.app.use(express.json());
     this.app.use(express.urlencoded({ extended: true }));
-    
+
     // Add delay to all API requests
     this.app.use(delayMiddleware(1500));
-    
+
     // Add error test middleware (returns 500 on every 3rd request)
     this.app.use(errorTestMiddleware);
-    
+
     // Serve static files for product images
     this.app.use('/productImg', express.static('public/productImg'));
   }
@@ -57,7 +58,8 @@ export class App {
 
     // Initialize services
     const authService = new AuthService(authRepository, userRepository);
-    const orderService = new OrderService(orderRepository, productRepository, promoRepository);
+    const paymentProvider = new MockPaymentProvider();
+    const orderService = new OrderService(orderRepository, productRepository, promoRepository, paymentProvider);
     const promoService = new PromoService(promoRepository);
 
     // Initialize controllers
@@ -107,7 +109,8 @@ export class App {
 
     // Initialize services
     const authService = new AuthService(authRepository, userRepository);
-    const orderService = new OrderService(orderRepository, productRepository, promoRepository);
+    const paymentProvider = new MockPaymentProvider();
+    const orderService = new OrderService(orderRepository, productRepository, promoRepository, paymentProvider);
     const promoService = new PromoService(promoRepository);
 
     // Create Apollo Server
@@ -115,8 +118,8 @@ export class App {
     await apolloServer.start();
 
     // Apply Apollo Server middleware
-    apolloServer.applyMiddleware({ 
-      app: this.app, 
+    apolloServer.applyMiddleware({
+      app: this.app,
       path: '/graphql',
       cors: false // We're already using CORS middleware
     });

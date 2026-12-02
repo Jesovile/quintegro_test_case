@@ -1,20 +1,8 @@
 import React from 'react'
 import { useQuery } from '@apollo/client'
 import { GET_ORDER_SUM } from '../graphql/queries'
+import type { OrderItem, ProductInput, GetOrderSumResult, GetOrderSumVars } from '../graphql/types'
 import { Loader2 } from 'lucide-react'
-
-interface Product {
-  id: string
-  title: string
-  description: string
-  image: string
-}
-
-interface OrderItem {
-  product: Product
-  amount: number
-  price: number
-}
 
 interface OrderSumProps {
   orderId: string
@@ -23,13 +11,13 @@ interface OrderSumProps {
 
 const OrderSum: React.FC<OrderSumProps> = ({ orderId, products }) => {
   // Prepare products data for the GraphQL query
-  const productsData = products.map(item => ({
+  const productsData: ProductInput[] = products.map(item => ({
     id: item.product.id,
     amount: item.amount,
     price: item.price
   }))
 
-  const { loading, error, data } = useQuery(GET_ORDER_SUM, {
+  const { loading, error, data } = useQuery<GetOrderSumResult, GetOrderSumVars>(GET_ORDER_SUM, {
     variables: {
       orderId,
       products: productsData

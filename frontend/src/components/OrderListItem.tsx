@@ -1,35 +1,33 @@
-import React, { useState } from 'react'
+import { useState, type ChangeEvent, type FC } from 'react'
 import { Plus, Minus, Trash2 } from 'lucide-react'
 import { useMutation } from '@apollo/client'
+import { useHistory } from 'react-router-dom'
 import { DELETE_PRODUCT_FROM_ORDER } from '../graphql/mutations'
+import type { Product, DeleteProductVars, DeleteProductResult } from '../graphql/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 
 interface OrderListItemProps {
-  product: {
-    id: string
-    title: string
-    description: string
-    image: string
-  }
+  product: Product
   amount: number
   price: number
   orderId: string
-  onAmountChange: (productId: string, newAmount: number) => void
-  onDelete: (productId: string) => void
+  onAmountChange?: (productId: string, newAmount: number) => void
+  onDelete?: (productId: string) => void
   onSubmitOrder?: (orderId: string) => void
   status: string;
   isLast: boolean;
 }
 
-const OrderListItem: React.FC<OrderListItemProps> = ({ product, amount, price, orderId, onAmountChange, onDelete, onSubmitOrder, status, isLast }) => {
+const OrderListItem: FC<OrderListItemProps> = ({ product, amount, price, orderId, onAmountChange, onDelete, onSubmitOrder, status, isLast }) => {
   const [currentAmount, setCurrentAmount] = useState(amount)
+  const history = useHistory()
 
-  const [deleteProduct] = useMutation(DELETE_PRODUCT_FROM_ORDER, {
+  const [deleteProduct] = useMutation<DeleteProductResult, DeleteProductVars>(DELETE_PRODUCT_FROM_ORDER, {
     onCompleted: () => {
-      onDelete(product.id)
+      onDelete?.(product.id)
     },
     onError: (error) => {
       console.error('Failed to delete product:', error)
@@ -39,7 +37,7 @@ const OrderListItem: React.FC<OrderListItemProps> = ({ product, amount, price, o
   const handleAmountChange = (newAmount: number) => {
     const clampedAmount = Math.max(1, Math.min(10, newAmount))
     setCurrentAmount(clampedAmount)
-    onAmountChange(product.id, clampedAmount)
+    onAmountChange?.(product.id, clampedAmount)
   }
 
   const handleIncrement = () => {
@@ -50,7 +48,7 @@ const OrderListItem: React.FC<OrderListItemProps> = ({ product, amount, price, o
     handleAmountChange(currentAmount - 1)
   }
 
-  const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleInputChange = (event: ChangeEvent<HTMLInputElement>) => {
     const value = Number(event.target.value);
     handleAmountChange(value)
   }
@@ -63,6 +61,7 @@ const OrderListItem: React.FC<OrderListItemProps> = ({ product, amount, price, o
           productId: product.id
         }
       })
+      onDelete?.(product.id)
     } catch (error) {
       console.error('Error deleting product:', error)
     }
@@ -131,13 +130,22 @@ const OrderListItem: React.FC<OrderListItemProps> = ({ product, amount, price, o
           </div>
         </CardContent>
       </Card>
-      {isLast && status === 'created' && onSubmitOrder && (
-        <div className="mt-6 flex justify-end">
+      {isLast && status === 'created' && (
+        <div className="mt-6 flex justify-end gap-3">
+          {onSubmitOrder && (
+            <Button
+              variant="outline"
+              onClick={() => onSubmitOrder(orderId)}
+              className="min-w-[120px] h-10 text-blue-600 border-blue-300 hover:bg-blue-50 font-medium"
+            >
+              Submit Order
+            </Button>
+          )}
           <Button
-            onClick={() => onSubmitOrder(orderId)}
+            onClick={() => history.push(`/checkout/${orderId}`)}
             className="min-w-[120px] h-10 bg-blue-600 hover:bg-blue-700 text-white font-medium"
           >
-            Submit Order
+            Checkout
           </Button>
         </div>
       )}

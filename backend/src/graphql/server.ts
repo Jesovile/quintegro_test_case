@@ -1,9 +1,14 @@
 import { ApolloServer } from 'apollo-server-express';
+import type { Request } from 'express';
 import { typeDefs } from './schema';
 import { createResolvers } from './resolvers';
-import { OrderService } from '../services/orderService';
-import { AuthService } from '../services/authService';
-import { PromoService } from '../services/promoService';
+import type { OrderService } from '../services/orderService';
+import type { AuthService } from '../services/authService';
+import type { PromoService } from '../services/promoService';
+
+export interface GraphQLContext {
+  req: Request;
+}
 
 export const createApolloServer = (orderService: OrderService, authService: AuthService, promoService: PromoService) => {
   const resolvers = createResolvers(orderService, authService, promoService);
@@ -11,7 +16,7 @@ export const createApolloServer = (orderService: OrderService, authService: Auth
   return new ApolloServer({
     typeDefs,
     resolvers,
-    context: ({ req }) => ({ req }),
+    context: ({ req }: { req: Request }): GraphQLContext => ({ req }),
     formatError: (error) => {
       console.error('GraphQL Error:', error);
       return {

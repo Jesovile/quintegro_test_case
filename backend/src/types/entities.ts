@@ -25,6 +25,44 @@ export interface ProductRecord {
   image: string;
 }
 
+export interface ProductInput {
+  id: string;
+  amount: number;
+  price: number;
+}
+
+export interface ShippingAddress {
+  fullName: string;
+  addressLine1: string;
+  addressLine2?: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+}
+
+export interface PaymentMethod {
+  cardNumber: string;
+  cardholderName: string;
+  expiryMonth: number;
+  expiryYear: number;
+  cvc: string;
+}
+
+export type PaymentStatus = 'success' | 'declined';
+
+export interface OrderTotals {
+  subtotal: number;
+  discount: number;
+  total: number;
+}
+
+export interface PaymentResult {
+  status: PaymentStatus;
+  errorCode?: string;
+  message?: string;
+}
+
 export interface OrderRecord {
   orderId: string;
   userId: string;
@@ -36,6 +74,8 @@ export interface OrderRecord {
     price: number;
   }>;
   promo?: PromoEntity;
+  shippingAddress?: ShippingAddress;
+  paymentStatus?: PaymentStatus;
 }
 
 export interface OrderDTO {
@@ -47,6 +87,9 @@ export interface OrderDTO {
     price: number;
   }>;
   promo?: PromoEntity;
+  shippingAddress?: ShippingAddress;
+  paymentStatus?: PaymentStatus;
+  totals?: OrderTotals;
 }
 
 export interface PromoEntity {

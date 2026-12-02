@@ -2,28 +2,10 @@ import React, { useState } from 'react'
 import { useQuery, useMutation } from '@apollo/client'
 import { GET_ORDERS } from '../graphql/queries'
 import { SUBMIT_ORDER, DELETE_PRODUCT_FROM_ORDER } from '../graphql/mutations'
+import type { Order } from '../graphql/types'
 import OrderListItem from './OrderListItem'
 import OrderSum from './OrderSum'
 import { Loader2 } from 'lucide-react'
-
-interface Product {
-  id: string
-  title: string
-  description: string
-  image: string
-}
-
-interface OrderItem {
-  product: Product
-  amount: number
-  price: number
-}
-
-interface Order {
-  orderId: string
-  status: 'created' | 'submited' | 'finished'
-  products: OrderItem[]
-}
 
 const OrderList: React.FC = () => {
   const [orders, setOrders] = useState<Order[]>([])

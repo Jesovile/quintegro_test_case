@@ -1,18 +1,43 @@
-import { OrderService } from '../services/orderService';
-import { AuthService } from '../services/authService';
-import { PromoService } from '../services/promoService';
+import type { OrderService } from '../services/orderService';
+import type { AuthService } from '../services/authService';
+import type { PromoService } from '../services/promoService';
+import type { GraphQLContext } from './server';
+import type { ProductInput } from '../types/entities';
+
+interface LoginArgs {
+  input: { login: string; password: string };
+}
+
+interface OrderIdArgs {
+  orderId: string;
+}
+
+interface OrderSumArgs {
+  orderId: string;
+  products: ProductInput[];
+  promo?: string;
+}
+
+interface PromoArgs {
+  promoId: string;
+}
+
+interface DeleteProductArgs {
+  orderId: string;
+  productId: string;
+}
 
 export const createResolvers = (orderService: OrderService, authService: AuthService, promoService: PromoService) => {
-  const extractUserIdFromToken = (context: any): string | null => {
+  const extractUserIdFromToken = (context: GraphQLContext): string | null => {
     const authHeader = context.req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    if (!authHeader ?? !authHeader.startsWith('Bearer ')) {
       return null;
     }
 
     const token = authHeader.substring(7);
     const decoded = authService.verifyToken(token);
-    
-    if (!decoded || !decoded.userId) {
+
+    if (!decoded ?? !decoded.userId) {
       return null;
     }
 
@@ -21,7 +46,7 @@ export const createResolvers = (orderService: OrderService, authService: AuthSer
 
   return {
     Query: {
-      orders: async (parent: any, args: any, context: any) => {
+      orders: async (_parent: unknown, _args: unknown, context: GraphQLContext) => {
         const userId = extractUserIdFromToken(context);
         if (!userId) {
           throw new Error('Authentication required');
@@ -34,7 +59,7 @@ export const createResolvers = (orderService: OrderService, authService: AuthSer
         }
       },
 
-      order: async (parent: any, { orderId }: { orderId: string }, context: any) => {
+      order: async (_parent: unknown, { orderId }: OrderIdArgs, context: GraphQLContext) => {
         const userId = extractUserIdFromToken(context);
         if (!userId) {
           throw new Error('Authentication required');
@@ -51,7 +76,7 @@ export const createResolvers = (orderService: OrderService, authService: AuthSer
         }
       },
 
-      orderSum: async (parent: any, { orderId, products, promo }: { orderId: string, products: any[], promo?: string }, context: any) => {
+      orderSum: async (_parent: unknown, { orderId, products, promo }: OrderSumArgs, context: GraphQLContext) => {
         const userId = extractUserIdFromToken(context);
         if (!userId) {
           throw new Error('Authentication required');
@@ -64,10 +89,10 @@ export const createResolvers = (orderService: OrderService, authService: AuthSer
         }
       },
 
-      promo: async (parent: any, { promoId }: { promoId: string }, context: any) => {
+      promo: async (_parent: unknown, { promoId }: PromoArgs) => {
         try {
           const validation = promoService.validatePromo(promoId);
-          
+
           if (!validation.isValid) {
             if (validation.error === 'Promo not found') {
               throw new Error('Promo not found');
@@ -84,10 +109,10 @@ export const createResolvers = (orderService: OrderService, authService: AuthSer
     },
 
     Mutation: {
-      login: async (parent: any, { input }: { input: { login: string, password: string } }, context: any) => {
+      login: async (_parent: unknown, { input }: LoginArgs) => {
         try {
           const token = await authService.authenticateUser(input.login, input.password);
-          
+
           if (!token) {
             throw new Error('Invalid credentials');
           }
@@ -98,7 +123,7 @@ export const createResolvers = (orderService: OrderService, authService: AuthSer
         }
       },
 
-      submitOrder: async (parent: any, { orderId }: { orderId: string }, context: any) => {
+      submitOrder: async (_parent: unknown, { orderId }: OrderIdArgs, context: GraphQLContext) => {
         const userId = extractUserIdFromToken(context);
         if (!userId) {
           throw new Error('Authentication required');
@@ -115,7 +140,7 @@ export const createResolvers = (orderService: OrderService, authService: AuthSer
         }
       },
 
-      deleteProductFromOrder: async (parent: any, { orderId, productId }: { orderId: string, productId: string }, context: any) => {
+      deleteProductFromOrder: async (_parent: unknown, { orderId, productId }: DeleteProductArgs, context: GraphQLContext) => {
         const userId = extractUserIdFromToken(context);
         if (!userId) {
           throw new Error('Authentication required');

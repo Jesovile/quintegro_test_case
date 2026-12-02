@@ -2,18 +2,14 @@ import React, { useState } from 'react'
 import { Plus, Minus, Trash2 } from 'lucide-react'
 import { useMutation } from '@apollo/client'
 import { DELETE_PRODUCT_FROM_ORDER } from '../graphql/mutations'
+import type { Product } from '../graphql/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 
 interface OrderListItemProps {
-  product: {
-    id: string
-    title: string
-    description: string
-    image: string
-  }
+  product: Product
   amount: number
   price: number
   orderId: string

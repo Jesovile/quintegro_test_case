@@ -25,6 +25,12 @@ export interface ProductRecord {
   image: string;
 }
 
+export interface ProductInput {
+  id: string;
+  amount: number;
+  price: number;
+}
+
 export interface OrderRecord {
   orderId: string;
   userId: string;

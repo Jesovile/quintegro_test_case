@@ -4,6 +4,8 @@ import MainLayout from './components/MainLayout'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import OrderPage from './pages/OrderPage'
+import CheckoutPage from './pages/CheckoutPage'
+import ConfirmationPage from './pages/ConfirmationPage'
 
 const App: React.FC = () => {
   return (
@@ -13,7 +15,8 @@ const App: React.FC = () => {
           <Route exact path="/" component={HomePage} />
           <Route path="/login" component={LoginPage} />
           <Route path="/order" component={OrderPage} />
-          <Route path='/hui' component={() => <h1>HUI 888123</h1>}/>
+          <Route path="/checkout/:orderId" component={CheckoutPage} />
+          <Route path="/confirmation/:orderId" component={ConfirmationPage} />
         </Switch>
       </MainLayout>
     </Router>

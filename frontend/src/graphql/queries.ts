@@ -21,6 +21,21 @@ export const GET_ORDERS = gql`
         discount
         dueDate
       }
+      shippingAddress {
+        fullName
+        addressLine1
+        addressLine2
+        city
+        state
+        postalCode
+        country
+      }
+      paymentStatus
+      totals {
+        subtotal
+        discount
+        total
+      }
     }
   }
 `;
@@ -45,6 +60,21 @@ export const GET_ORDER = gql`
         id
         discount
         dueDate
+      }
+      shippingAddress {
+        fullName
+        addressLine1
+        addressLine2
+        city
+        state
+        postalCode
+        country
+      }
+      paymentStatus
+      totals {
+        subtotal
+        discount
+        total
       }
     }
   }

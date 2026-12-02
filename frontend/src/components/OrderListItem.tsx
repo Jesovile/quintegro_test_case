@@ -1,6 +1,7 @@
-import React, { useState } from 'react'
+import { useState, type ChangeEvent, type FC } from 'react'
 import { Plus, Minus, Trash2 } from 'lucide-react'
 import { useMutation } from '@apollo/client'
+import { useHistory } from 'react-router-dom'
 import { DELETE_PRODUCT_FROM_ORDER } from '../graphql/mutations'
 import type { Product } from '../graphql/types'
 import { Button } from '@/components/ui/button'
@@ -20,8 +21,9 @@ interface OrderListItemProps {
   isLast: boolean;
 }
 
-const OrderListItem: React.FC<OrderListItemProps> = ({ product, amount, price, orderId, onAmountChange, onDelete, onSubmitOrder, status, isLast }) => {
+const OrderListItem: FC<OrderListItemProps> = ({ product, amount, price, orderId, onAmountChange, onDelete, onSubmitOrder, status, isLast }) => {
   const [currentAmount, setCurrentAmount] = useState(amount)
+  const history = useHistory()
 
   const [deleteProduct] = useMutation(DELETE_PRODUCT_FROM_ORDER, {
     onCompleted: () => {
@@ -46,7 +48,7 @@ const OrderListItem: React.FC<OrderListItemProps> = ({ product, amount, price, o
     handleAmountChange(currentAmount - 1)
   }
 
-  const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleInputChange = (event: ChangeEvent<HTMLInputElement>) => {
     const value = Number(event.target.value);
     handleAmountChange(value)
   }
@@ -127,13 +129,22 @@ const OrderListItem: React.FC<OrderListItemProps> = ({ product, amount, price, o
           </div>
         </CardContent>
       </Card>
-      {isLast && status === 'created' && onSubmitOrder && (
-        <div className="mt-6 flex justify-end">
+      {isLast && status === 'created' && (
+        <div className="mt-6 flex justify-end gap-3">
+          {onSubmitOrder && (
+            <Button
+              variant="outline"
+              onClick={() => onSubmitOrder(orderId)}
+              className="min-w-[120px] h-10 text-blue-600 border-blue-300 hover:bg-blue-50 font-medium"
+            >
+              Submit Order
+            </Button>
+          )}
           <Button
-            onClick={() => onSubmitOrder(orderId)}
+            onClick={() => history.push(`/checkout/${orderId}`)}
             className="min-w-[120px] h-10 bg-blue-600 hover:bg-blue-700 text-white font-medium"
           >
-            Submit Order
+            Checkout
           </Button>
         </div>
       )}

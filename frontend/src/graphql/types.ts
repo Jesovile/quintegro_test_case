@@ -26,11 +26,51 @@ export interface Promo {
 
 export type OrderStatus = 'created' | 'submited' | 'finished';
 
+export type PaymentStatus = 'success' | 'declined';
+
+export interface ShippingAddress {
+  fullName: string;
+  addressLine1: string;
+  addressLine2?: string | null;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+}
+
+export interface PaymentMethod {
+  cardNumber: string;
+  cardholderName: string;
+  expiryMonth: number;
+  expiryYear: number;
+  cvc: string;
+}
+
+export interface OrderTotals {
+  subtotal: number;
+  discount: number;
+  total: number;
+}
+
+export interface PaymentResult {
+  status: PaymentStatus;
+  errorCode?: string | null;
+  message?: string | null;
+}
+
+export interface CheckoutResult {
+  order: Order;
+  payment: PaymentResult;
+}
+
 export interface Order {
   orderId: string;
   status: OrderStatus;
   products: OrderItem[];
   promo?: Promo | null;
+  shippingAddress?: ShippingAddress | null;
+  paymentStatus?: PaymentStatus | null;
+  totals?: OrderTotals | null;
 }
 
 export interface ProductInput {

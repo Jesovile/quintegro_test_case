@@ -169,15 +169,7 @@ export const createResolvers = (orderService: OrderService, authService: AuthSer
           throw new Error('Authentication required');
         }
 
-        try {
-          const result = await orderService.checkout(orderId, userId, shippingAddress, paymentMethod);
-          if (!result) {
-            throw new Error('Order not found or access denied');
-          }
-          return result;
-        } catch (error) {
-          throw new Error('Failed to checkout');
-        }
+        return orderService.checkout(orderId, userId, shippingAddress, paymentMethod);
       }
     }
   };

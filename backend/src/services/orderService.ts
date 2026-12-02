@@ -144,20 +144,20 @@ export class OrderService {
     return true;
   }
 
-  async checkout(orderId: string, userId: string, shippingAddress: ShippingAddress, paymentMethod: PaymentMethod): Promise<{ order: OrderDTO; payment: PaymentResult } | null> {
+  async checkout(orderId: string, userId: string, shippingAddress: ShippingAddress, paymentMethod: PaymentMethod): Promise<{ order: OrderDTO; payment: PaymentResult }> {
     const order = this.orderRepository.findById(orderId);
 
     if (!order) {
-      return null;
+      throw new Error('Order not found');
     }
 
     if (order.userId !== userId) {
-      return null;
+      throw new Error('Order not found or access denied');
     }
 
     // Only orders in 'created' status can be checked out.
     if (order.status !== 'created') {
-      return null;
+      throw new Error(`Order is already ${order.status}`);
     }
 
     // Server-side totals calculation (authoritative).

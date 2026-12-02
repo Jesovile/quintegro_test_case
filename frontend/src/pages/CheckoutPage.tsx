@@ -57,9 +57,9 @@ const CheckoutPage: FC = () => {
       // Success: navigate to the confirmation page.
       history.push(`/confirmation/${order.orderId}`)
     },
-    onError: () => {
-      // Network / GraphQL-level error (e.g. planned 500, auth failure).
-      setFormError('Something went wrong while processing your payment. Please try again.')
+    onError: (err) => {
+      // Network / GraphQL-level error (e.g. planned 500, auth failure, already processed).
+      setFormError(err.message || 'Something went wrong while processing your payment. Please try again.')
     }
   })
 

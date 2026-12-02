@@ -1,23 +1,21 @@
-import React, { useState } from 'react'
+import React from 'react'
 import { useQuery, useMutation } from '@apollo/client'
 import { GET_ORDERS } from '../graphql/queries'
 import { SUBMIT_ORDER, DELETE_PRODUCT_FROM_ORDER } from '../graphql/mutations'
-import type { Order, GetOrdersResult, SubmitOrderVars, SubmitOrderResult, DeleteProductVars, DeleteProductResult } from '../graphql/types'
+import type { GetOrdersResult, SubmitOrderVars, SubmitOrderResult, DeleteProductVars, DeleteProductResult } from '../graphql/types'
 import OrderListItem from './OrderListItem'
 import OrderSum from './OrderSum'
 import { Loader2 } from 'lucide-react'
 
 const OrderList: React.FC = () => {
-  const [orders, setOrders] = useState<Order[]>([])
-
-  const { loading, error, refetch } = useQuery<GetOrdersResult>(GET_ORDERS, {
-    onCompleted: (data) => {
-      setOrders(data.orders || [])
-    },
-    onError: (error) => {
-      console.error('GraphQL error:', error)
-    }
+  // cache-and-network ensures a fresh fetch on every mount, so a completed
+  // checkout (which flips the order to "finished") is reflected immediately.
+  const { loading, error, data, refetch } = useQuery<GetOrdersResult>(GET_ORDERS, {
+    fetchPolicy: 'cache-and-network',
+    errorPolicy: 'all'
   })
+
+  const orders = data?.orders ?? []
 
   const [submitOrder] = useMutation<SubmitOrderResult, SubmitOrderVars>(SUBMIT_ORDER, {
     onCompleted: () => {
@@ -29,42 +27,14 @@ const OrderList: React.FC = () => {
   })
 
   const [_deleteProduct] = useMutation<DeleteProductResult, DeleteProductVars>(DELETE_PRODUCT_FROM_ORDER, {
-    onCompleted: (data) => {
-      // Update local state with the returned order
-      setOrders(prevOrders => 
-        prevOrders.map(order => 
-          order.orderId === data.deleteProductFromOrder.orderId 
-            ? data.deleteProductFromOrder 
-            : order
-        )
-      )
+    onCompleted: () => {
+      // Refetch to get authoritative state (order items / status) from the server.
+      refetch()
     },
     onError: (error) => {
       console.error('Failed to delete product:', error)
     }
   })
-
-  const handleAmountChange = (productId: string, newAmount: number) => {
-    setOrders(prevOrders => 
-      prevOrders.map(order => ({
-        ...order,
-        products: order.products.map(item => 
-          item.product.id === productId 
-            ? { ...item, amount: newAmount }
-            : item
-        )
-      }))
-    )
-  }
-
-  const handleDelete = (productId: string) => {
-    setOrders(prevOrders => 
-      prevOrders.map(order => ({
-        ...order,
-        products: order.products.filter(item => item.product.id !== productId)
-      })).filter(order => order.products.length > 0)
-    )
-  }
 
   const handleSubmitOrder = async (orderId: string) => {
     try {
@@ -143,8 +113,6 @@ const OrderList: React.FC = () => {
               amount={item.amount}
               price={item.price}
               orderId={order.orderId}
-              onAmountChange={handleAmountChange}
-              onDelete={handleDelete}
               onSubmitOrder={handleSubmitOrder}
               status={order.status}
               isLast={index === order.products.length -1}

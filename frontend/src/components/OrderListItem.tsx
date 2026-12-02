@@ -14,8 +14,8 @@ interface OrderListItemProps {
   amount: number
   price: number
   orderId: string
-  onAmountChange: (productId: string, newAmount: number) => void
-  onDelete: (productId: string) => void
+  onAmountChange?: (productId: string, newAmount: number) => void
+  onDelete?: (productId: string) => void
   onSubmitOrder?: (orderId: string) => void
   status: string;
   isLast: boolean;
@@ -27,7 +27,7 @@ const OrderListItem: FC<OrderListItemProps> = ({ product, amount, price, orderId
 
   const [deleteProduct] = useMutation<DeleteProductResult, DeleteProductVars>(DELETE_PRODUCT_FROM_ORDER, {
     onCompleted: () => {
-      onDelete(product.id)
+      onDelete?.(product.id)
     },
     onError: (error) => {
       console.error('Failed to delete product:', error)
@@ -37,7 +37,7 @@ const OrderListItem: FC<OrderListItemProps> = ({ product, amount, price, orderId
   const handleAmountChange = (newAmount: number) => {
     const clampedAmount = Math.max(1, Math.min(10, newAmount))
     setCurrentAmount(clampedAmount)
-    onAmountChange(product.id, clampedAmount)
+    onAmountChange?.(product.id, clampedAmount)
   }
 
   const handleIncrement = () => {
@@ -61,6 +61,7 @@ const OrderListItem: FC<OrderListItemProps> = ({ product, amount, price, orderId
           productId: product.id
         }
       })
+      onDelete?.(product.id)
     } catch (error) {
       console.error('Error deleting product:', error)
     }

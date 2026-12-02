@@ -47,6 +47,7 @@ const CheckoutPage: FC = () => {
   })
 
   const [checkout, { loading: isSubmitting }] = useMutation<CheckoutMutationResult, CheckoutVars>(CHECKOUT, {
+    refetchQueries: ['GetOrders'],
     onCompleted: (result) => {
       const { payment, order } = result.checkout
       if (payment.status === 'declined') {

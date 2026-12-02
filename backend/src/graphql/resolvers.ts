@@ -1,8 +1,8 @@
 import type { OrderService } from '../services/orderService';
 import type { AuthService } from '../services/authService';
 import type { PromoService } from '../services/promoService';
-import type { GraphQLContext } from './server';
-import type { ProductInput } from '../types/entities';
+import { GraphQLContext } from './server';
+import { ProductInput, ShippingAddress, PaymentMethod } from '../types/entities';
 
 interface LoginArgs {
   input: { login: string; password: string };
@@ -25,6 +25,12 @@ interface PromoArgs {
 interface DeleteProductArgs {
   orderId: string;
   productId: string;
+}
+
+interface CheckoutArgs {
+  orderId: string;
+  shippingAddress: ShippingAddress;
+  paymentMethod: PaymentMethod;
 }
 
 export const createResolvers = (orderService: OrderService, authService: AuthService, promoService: PromoService) => {
@@ -154,6 +160,23 @@ export const createResolvers = (orderService: OrderService, authService: AuthSer
           return updatedOrder;
         } catch (error) {
           throw new Error('Failed to delete product from order');
+        }
+      },
+
+      checkout: async (_parent: unknown, { orderId, shippingAddress, paymentMethod }: CheckoutArgs, context: GraphQLContext) => {
+        const userId = extractUserIdFromToken(context);
+        if (!userId) {
+          throw new Error('Authentication required');
+        }
+
+        try {
+          const result = await orderService.checkout(orderId, userId, shippingAddress, paymentMethod);
+          if (!result) {
+            throw new Error('Order not found or access denied');
+          }
+          return result;
+        } catch (error) {
+          throw new Error('Failed to checkout');
         }
       }
     }

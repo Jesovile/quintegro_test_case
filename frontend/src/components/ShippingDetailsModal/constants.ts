@@ -14,3 +14,6 @@ export const PAYMENT_METHODS: PaymentMethodOption[] = [
   { id: 'mastercard', label: 'Mastercard', icon: CreditCard },
   { id: 'apple_pay', label: 'Apple Pay', icon: Apple },
 ]
+
+// Card payment methods that will be routed through Stripe once it's integrated.
+export const CARD_PAYMENT_METHODS: PaymentMethod[] = ['visa', 'mastercard']

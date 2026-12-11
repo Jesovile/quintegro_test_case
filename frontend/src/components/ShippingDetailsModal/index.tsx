@@ -11,7 +11,9 @@ import {
 import { Button } from '@/components/ui/button'
 import AddressFields, { AddressField } from './AddressFields'
 import PaymentMethodSelector from './PaymentMethodSelector'
-import { PaymentMethod } from './constants'
+import CardDetailsFields, { CardDetailField, CardDetailsValues } from './CardDetailsFields'
+import { CARD_PAYMENT_METHODS, PaymentMethod } from './constants'
+import { processCardPayment } from './cardPaymentService'
 
 export interface ShippingDetails {
   country: string
@@ -19,6 +21,7 @@ export interface ShippingDetails {
   address: string
   postalCode: string
   paymentMethod: PaymentMethod | ''
+  cardDetails: CardDetailsValues
 }
 
 interface ShippingDetailsModalProps {
@@ -27,7 +30,15 @@ interface ShippingDetailsModalProps {
   onSubmit: (details: ShippingDetails) => void
 }
 
-type FormErrors = Partial<Record<keyof ShippingDetails, string>>
+type FormErrors = Partial<Record<Exclude<keyof ShippingDetails, 'cardDetails'>, string>>
+type CardFormErrors = Partial<Record<CardDetailField, string>>
+
+const INITIAL_CARD_DETAILS: CardDetailsValues = {
+  cardholderName: '',
+  cardNumber: '',
+  expiryDate: '',
+  cvc: '',
+}
 
 const INITIAL_FORM: ShippingDetails = {
   country: '',
@@ -35,7 +46,11 @@ const INITIAL_FORM: ShippingDetails = {
   address: '',
   postalCode: '',
   paymentMethod: '',
+  cardDetails: INITIAL_CARD_DETAILS,
 }
+
+const isCardPaymentMethod = (method: PaymentMethod | ''): method is PaymentMethod =>
+  method !== '' && CARD_PAYMENT_METHODS.includes(method)
 
 const ShippingDetailsModal: React.FC<ShippingDetailsModalProps> = ({
   open,
@@ -44,10 +59,12 @@ const ShippingDetailsModal: React.FC<ShippingDetailsModalProps> = ({
 }) => {
   const [form, setForm] = useState<ShippingDetails>(INITIAL_FORM)
   const [errors, setErrors] = useState<FormErrors>({})
+  const [cardErrors, setCardErrors] = useState<CardFormErrors>({})
 
   const resetAndClose = () => {
     setForm(INITIAL_FORM)
     setErrors({})
+    setCardErrors({})
     onOpenChange(false)
   }
 
@@ -64,23 +81,49 @@ const ShippingDetailsModal: React.FC<ShippingDetailsModalProps> = ({
     setErrors((prev) => ({ ...prev, paymentMethod: undefined }))
   }
 
-  const validate = (values: ShippingDetails): FormErrors => {
+  const handleCardFieldChange =
+    (field: CardDetailField) => (event: React.ChangeEvent<HTMLInputElement>) => {
+      setForm((prev) => ({
+        ...prev,
+        cardDetails: { ...prev.cardDetails, [field]: event.target.value },
+      }))
+      setCardErrors((prev) => ({ ...prev, [field]: undefined }))
+    }
+
+  const validate = (values: ShippingDetails): { errors: FormErrors; cardErrors: CardFormErrors } => {
     const nextErrors: FormErrors = {}
     if (!values.country.trim()) nextErrors.country = 'Country is required'
     if (!values.city.trim()) nextErrors.city = 'City is required'
     if (!values.address.trim()) nextErrors.address = 'Address is required'
     if (!values.postalCode.trim()) nextErrors.postalCode = 'Postal code is required'
     if (!values.paymentMethod) nextErrors.paymentMethod = 'Payment method is required'
-    return nextErrors
+
+    const nextCardErrors: CardFormErrors = {}
+    if (isCardPaymentMethod(values.paymentMethod)) {
+      if (!values.cardDetails.cardholderName.trim())
+        nextCardErrors.cardholderName = 'Cardholder name is required'
+      if (!values.cardDetails.cardNumber.trim())
+        nextCardErrors.cardNumber = 'Card number is required'
+      if (!values.cardDetails.expiryDate.trim())
+        nextCardErrors.expiryDate = 'Expiry date is required'
+      if (!values.cardDetails.cvc.trim()) nextCardErrors.cvc = 'CVC is required'
+    }
+
+    return { errors: nextErrors, cardErrors: nextCardErrors }
   }
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
-    const nextErrors = validate(form)
+    const { errors: nextErrors, cardErrors: nextCardErrors } = validate(form)
     setErrors(nextErrors)
-    if (Object.keys(nextErrors).length > 0) {
+    setCardErrors(nextCardErrors)
+    if (Object.keys(nextErrors).length > 0 || Object.keys(nextCardErrors).length > 0) {
       return
+    }
+
+    if (isCardPaymentMethod(form.paymentMethod)) {
+      await processCardPayment({ paymentMethod: form.paymentMethod, cardDetails: form.cardDetails })
     }
 
     // Frontend only: no backend call here. Just report the collected
@@ -112,6 +155,14 @@ const ShippingDetailsModal: React.FC<ShippingDetailsModalProps> = ({
             onSelect={handleSelectPaymentMethod}
             error={errors.paymentMethod}
           />
+
+          {isCardPaymentMethod(form.paymentMethod) && (
+            <CardDetailsFields
+              values={form.cardDetails}
+              errors={cardErrors}
+              onChange={handleCardFieldChange}
+            />
+          )}
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={resetAndClose}>

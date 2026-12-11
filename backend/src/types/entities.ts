@@ -25,6 +25,24 @@ export interface ProductRecord {
   image: string;
 }
 
+export type PaymentMethod = 'visa' | 'mastercard' | 'apple_pay';
+
+export interface ShippingAddressRecord {
+  country: string;
+  city: string;
+  address: string;
+  postalCode: string;
+}
+
+// Deliberately holds no full card number or CVC (PCI DSS: never store those).
+// Once Stripe is integrated, this will hold a Stripe payment method/token instead.
+export interface PaymentInfoRecord {
+  method: PaymentMethod;
+  cardLast4?: string;
+  cardholderName?: string;
+  expiryDate?: string;
+}
+
 export interface OrderRecord {
   orderId: string;
   userId: string;
@@ -36,6 +54,8 @@ export interface OrderRecord {
     price: number;
   }>;
   promo?: PromoEntity;
+  shippingAddress?: ShippingAddressRecord;
+  payment?: PaymentInfoRecord;
 }
 
 export interface OrderDTO {
@@ -47,6 +67,8 @@ export interface OrderDTO {
     price: number;
   }>;
   promo?: PromoEntity;
+  shippingAddress?: ShippingAddressRecord;
+  payment?: PaymentInfoRecord;
 }
 
 export interface PromoEntity {

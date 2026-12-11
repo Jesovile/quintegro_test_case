@@ -5,6 +5,8 @@ import { SUBMIT_ORDER, DELETE_PRODUCT_FROM_ORDER } from '../graphql/mutations'
 import OrderListItem from './OrderListItem'
 import OrderSum from './OrderSum'
 import { Loader2 } from 'lucide-react'
+import { ShippingDetails } from '@/components/ShippingDetailsModal'
+import { isCardPaymentMethod } from '@/components/ShippingDetailsModal/constants'
 
 interface Product {
   id: string
@@ -84,10 +86,20 @@ const OrderList: React.FC = () => {
     )
   }
 
-  const handleSubmitOrder = async (orderId: string) => {
+  const handleSubmitOrder = async (orderId: string, details: ShippingDetails) => {
     try {
       await submitOrder({
-        variables: { orderId }
+        variables: {
+          orderId,
+          shippingAddress: {
+            country: details.country,
+            city: details.city,
+            address: details.address,
+            postalCode: details.postalCode,
+          },
+          paymentMethod: details.paymentMethod,
+          card: isCardPaymentMethod(details.paymentMethod) ? details.cardDetails : null,
+        }
       })
     } catch (error) {
       console.error('Error submitting order:', error)

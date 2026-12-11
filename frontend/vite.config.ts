@@ -16,17 +16,17 @@ export default defineConfig({
     host: true,
     proxy: {
       '/runtime/api': {
-        target: 'http://backend:3000',
+        target: 'http://backend:3003',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/runtime/, '')
       },
       '/runtime/graphql': {
-        target: 'http://backend:3000',
+        target: 'http://backend:3003',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/runtime/, '')
       },
       '/runtime/productImg': {
-        target: 'http://backend:3000',
+        target: 'http://backend:3003',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/runtime/, '')
       }

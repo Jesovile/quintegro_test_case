@@ -98,14 +98,23 @@ export const createResolvers = (orderService: OrderService, authService: AuthSer
         }
       },
 
-      submitOrder: async (parent: any, { orderId }: { orderId: string }, context: any) => {
+      submitOrder: async (
+        parent: any,
+        { orderId, shippingAddress, paymentMethod, card }: {
+          orderId: string;
+          shippingAddress: { country: string; city: string; address: string; postalCode: string };
+          paymentMethod: 'visa' | 'mastercard' | 'apple_pay';
+          card?: { cardholderName: string; cardNumber: string; expiryDate: string; cvc: string };
+        },
+        context: any
+      ) => {
         const userId = extractUserIdFromToken(context);
         if (!userId) {
           throw new Error('Authentication required');
         }
 
         try {
-          const success = await orderService.submitOrder(orderId, userId);
+          const success = await orderService.submitOrder(orderId, userId, shippingAddress, paymentMethod, card);
           if (!success) {
             throw new Error('Order not found or access denied');
           }

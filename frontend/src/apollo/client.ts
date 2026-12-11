@@ -3,12 +3,12 @@ import { setContext } from '@apollo/client/link/context';
 import { onError } from '@apollo/client/link/error';
 
 const httpLink = createHttpLink({
-  uri: import.meta.env.VITE_GRAPHQL_URI || 'http://localhost:3000/graphql',
+  uri: import.meta.env.VITE_GRAPHQL_URI || 'http://localhost:3003/graphql',
 });
 
 const authLink = setContext((_, { headers }) => {
   const token = localStorage.getItem('auth_token');
-  
+
   return {
     headers: {
       ...headers,

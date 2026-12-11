@@ -132,6 +132,8 @@ dist
 # Stores VSCode versions used for testing VSCode extensions
 .vscode-test
 
+/claude_data
+
 # yarn v2
 .yarn/cache
 .yarn/unplugged

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
+import ShippingDetailsModal, { ShippingDetails } from '@/components/ShippingDetailsModal'
 
 interface OrderListItemProps {
   product: {
@@ -26,6 +27,7 @@ interface OrderListItemProps {
 
 const OrderListItem: React.FC<OrderListItemProps> = ({ product, amount, price, orderId, onAmountChange, onDelete, onSubmitOrder, status, isLast }) => {
   const [currentAmount, setCurrentAmount] = useState(amount)
+  const [isShippingModalOpen, setIsShippingModalOpen] = useState(false)
 
   const [deleteProduct] = useMutation(DELETE_PRODUCT_FROM_ORDER, {
     onCompleted: () => {
@@ -66,6 +68,19 @@ const OrderListItem: React.FC<OrderListItemProps> = ({ product, amount, price, o
     } catch (error) {
       console.error('Error deleting product:', error)
     }
+  }
+
+  // Clicking "Submit Order" opens the shipping details modal instead of
+  // submitting immediately. The actual order submission is kicked off only
+  // after the shipping form is filled in and confirmed.
+  const handleOpenShippingModal = () => {
+    setIsShippingModalOpen(true)
+  }
+
+  const handleShippingDetailsSubmit = (details: ShippingDetails) => {
+    // Frontend only: no API call for the shipping details themselves.
+    console.log('Shipping details submitted:', details)
+    onSubmitOrder?.(orderId)
   }
 
   return (
@@ -134,13 +149,18 @@ const OrderListItem: React.FC<OrderListItemProps> = ({ product, amount, price, o
       {isLast && status === 'created' && onSubmitOrder && (
         <div className="mt-6 flex justify-end">
           <Button
-            onClick={() => onSubmitOrder(orderId)}
+            onClick={handleOpenShippingModal}
             className="min-w-[120px] h-10 bg-blue-600 hover:bg-blue-700 text-white font-medium"
           >
             Submit Order
           </Button>
         </div>
       )}
+      <ShippingDetailsModal
+        open={isShippingModalOpen}
+        onOpenChange={setIsShippingModalOpen}
+        onSubmit={handleShippingDetailsSubmit}
+      />
     </div>
   )
 }

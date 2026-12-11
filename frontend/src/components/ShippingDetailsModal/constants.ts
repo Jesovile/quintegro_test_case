@@ -1,0 +1,16 @@
+import type { ElementType } from 'react'
+import { CreditCard, Apple } from 'lucide-react'
+
+export type PaymentMethod = 'visa' | 'mastercard' | 'apple_pay'
+
+export interface PaymentMethodOption {
+  id: PaymentMethod
+  label: string
+  icon: ElementType
+}
+
+export const PAYMENT_METHODS: PaymentMethodOption[] = [
+  { id: 'visa', label: 'Visa', icon: CreditCard },
+  { id: 'mastercard', label: 'Mastercard', icon: CreditCard },
+  { id: 'apple_pay', label: 'Apple Pay', icon: Apple },
+]

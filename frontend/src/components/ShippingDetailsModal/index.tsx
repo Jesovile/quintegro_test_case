@@ -9,15 +9,16 @@ import {
   DialogCloseButton,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
-import { COUNTRIES } from '@/lib/countries'
+import AddressFields, { AddressField } from './AddressFields'
+import PaymentMethodSelector from './PaymentMethodSelector'
+import { PaymentMethod } from './constants'
 
 export interface ShippingDetails {
   country: string
   city: string
   address: string
   postalCode: string
+  paymentMethod: PaymentMethod | ''
 }
 
 interface ShippingDetailsModalProps {
@@ -33,6 +34,7 @@ const INITIAL_FORM: ShippingDetails = {
   city: '',
   address: '',
   postalCode: '',
+  paymentMethod: '',
 }
 
 const ShippingDetailsModal: React.FC<ShippingDetailsModalProps> = ({
@@ -49,13 +51,18 @@ const ShippingDetailsModal: React.FC<ShippingDetailsModalProps> = ({
     onOpenChange(false)
   }
 
-  const handleChange =
-    (field: keyof ShippingDetails) =>
+  const handleAddressFieldChange =
+    (field: AddressField) =>
     (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
       setForm((prev) => ({ ...prev, [field]: event.target.value }))
       // Clear the field's error as soon as the user starts fixing it
       setErrors((prev) => ({ ...prev, [field]: undefined }))
     }
+
+  const handleSelectPaymentMethod = (method: PaymentMethod) => {
+    setForm((prev) => ({ ...prev, paymentMethod: method }))
+    setErrors((prev) => ({ ...prev, paymentMethod: undefined }))
+  }
 
   const validate = (values: ShippingDetails): FormErrors => {
     const nextErrors: FormErrors = {}
@@ -63,6 +70,7 @@ const ShippingDetailsModal: React.FC<ShippingDetailsModalProps> = ({
     if (!values.city.trim()) nextErrors.city = 'City is required'
     if (!values.address.trim()) nextErrors.address = 'Address is required'
     if (!values.postalCode.trim()) nextErrors.postalCode = 'Postal code is required'
+    if (!values.paymentMethod) nextErrors.paymentMethod = 'Payment method is required'
     return nextErrors
   }
 
@@ -93,76 +101,17 @@ const ShippingDetailsModal: React.FC<ShippingDetailsModalProps> = ({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-          <div className="space-y-1.5">
-            <label htmlFor="country" className="text-sm font-medium text-gray-900">
-              Country
-            </label>
-            <Select
-              id="country"
-              value={form.country}
-              onChange={handleChange('country')}
-              aria-invalid={Boolean(errors.country)}
-            >
-              <option value="">Select a country...</option>
-              {COUNTRIES.map((country) => (
-                <option key={country.code} value={country.code}>
-                  {country.name}
-                </option>
-              ))}
-            </Select>
-            {errors.country && (
-              <p className="text-sm text-red-600">{errors.country}</p>
-            )}
-          </div>
+          <AddressFields
+            values={form}
+            errors={errors}
+            onChange={handleAddressFieldChange}
+          />
 
-          <div className="space-y-1.5">
-            <label htmlFor="city" className="text-sm font-medium text-gray-900">
-              City
-            </label>
-            <Input
-              id="city"
-              type="text"
-              value={form.city}
-              onChange={handleChange('city')}
-              aria-invalid={Boolean(errors.city)}
-              placeholder="e.g. Berlin"
-            />
-            {errors.city && <p className="text-sm text-red-600">{errors.city}</p>}
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="address" className="text-sm font-medium text-gray-900">
-              Address
-            </label>
-            <Input
-              id="address"
-              type="text"
-              value={form.address}
-              onChange={handleChange('address')}
-              aria-invalid={Boolean(errors.address)}
-              placeholder="Street and house number"
-            />
-            {errors.address && (
-              <p className="text-sm text-red-600">{errors.address}</p>
-            )}
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="postalCode" className="text-sm font-medium text-gray-900">
-              Postal / ZIP code
-            </label>
-            <Input
-              id="postalCode"
-              type="text"
-              value={form.postalCode}
-              onChange={handleChange('postalCode')}
-              aria-invalid={Boolean(errors.postalCode)}
-              placeholder="e.g. 10115"
-            />
-            {errors.postalCode && (
-              <p className="text-sm text-red-600">{errors.postalCode}</p>
-            )}
-          </div>
+          <PaymentMethodSelector
+            selected={form.paymentMethod}
+            onSelect={handleSelectPaymentMethod}
+            error={errors.paymentMethod}
+          />
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={resetAndClose}>

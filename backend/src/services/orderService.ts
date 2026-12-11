@@ -1,4 +1,4 @@
-import { OrderRecord, OrderDTO, ProductRecord, PromoEntity } from '../types/entities';
+import { OrderRecord, OrderDTO, ProductRecord, PromoEntity, PaymentMethod, ShippingAddressRecord } from '../types/entities';
 import { IOrderRepository, IProductRepository, IPromoRepository } from '../repositories/interfaces';
 
 export class OrderService {
@@ -116,9 +116,15 @@ export class OrderService {
     return this.transformToDTO(updatedOrder);
   }
 
-  async submitOrder(orderId: string, userId: string): Promise<boolean> {
+  async submitOrder(
+    orderId: string,
+    userId: string,
+    shippingAddress: ShippingAddressRecord,
+    paymentMethod: PaymentMethod,
+    card?: { cardholderName: string; cardNumber: string; expiryDate: string; cvc: string }
+  ): Promise<boolean> {
     const order = this.orderRepository.findById(orderId);
-    
+
     if (!order) {
       return false;
     }
@@ -132,10 +138,23 @@ export class OrderService {
       return false;
     }
 
+    // Never persist the full card number or CVC (PCI DSS) — only keep a
+    // masked last4. This will be replaced by a Stripe token once integrated.
+    const payment = {
+      method: paymentMethod,
+      ...(card && {
+        cardholderName: card.cardholderName,
+        cardLast4: card.cardNumber.replace(/\s+/g, '').slice(-4),
+        expiryDate: card.expiryDate,
+      }),
+    };
+
     // Update order status to 'submited'
     const updatedOrder: OrderRecord = {
       ...order,
-      status: 'submited'
+      status: 'submited',
+      shippingAddress,
+      payment
     };
 
     // Update the in-memory repository
@@ -183,7 +202,9 @@ export class OrderService {
     return {
       orderId: order.orderId,
       status: order.status,
-      products: Array.from(uniqueProducts.values())
+      products: Array.from(uniqueProducts.values()),
+      shippingAddress: order.shippingAddress,
+      payment: order.payment
     };
   }
 }

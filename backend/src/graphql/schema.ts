@@ -20,17 +20,39 @@ export const typeDefs = gql`
     dueDate: Float!
   }
 
+  type ShippingAddress {
+    country: String!
+    city: String!
+    address: String!
+    postalCode: String!
+  }
+
+  type PaymentInfo {
+    method: PaymentMethod!
+    cardLast4: String
+    cardholderName: String
+    expiryDate: String
+  }
+
   type Order {
     orderId: ID!
     status: OrderStatus!
     products: [OrderItem!]!
     promo: Promo
+    shippingAddress: ShippingAddress
+    payment: PaymentInfo
   }
 
   enum OrderStatus {
     created
     submited
     finished
+  }
+
+  enum PaymentMethod {
+    visa
+    mastercard
+    apple_pay
   }
 
   input ProductInput {
@@ -42,6 +64,22 @@ export const typeDefs = gql`
   input LoginInput {
     login: String!
     password: String!
+  }
+
+  input AddressInput {
+    country: String!
+    city: String!
+    address: String!
+    postalCode: String!
+  }
+
+  # Raw card fields are only used to compute a masked PaymentInfo (last 4
+  # digits) and are never persisted. Replace with Stripe tokenization later.
+  input CardInput {
+    cardholderName: String!
+    cardNumber: String!
+    expiryDate: String!
+    cvc: String!
   }
 
   type LoginResponse {
@@ -57,7 +95,12 @@ export const typeDefs = gql`
 
   type Mutation {
     login(input: LoginInput!): LoginResponse!
-    submitOrder(orderId: ID!): Boolean!
+    submitOrder(
+      orderId: ID!
+      shippingAddress: AddressInput!
+      paymentMethod: PaymentMethod!
+      card: CardInput
+    ): Boolean!
     deleteProductFromOrder(orderId: ID!, productId: ID!): Order
   }
 `;

@@ -20,7 +20,7 @@ interface OrderListItemProps {
   orderId: string
   onAmountChange: (productId: string, newAmount: number) => void
   onDelete: (productId: string) => void
-  onSubmitOrder?: (orderId: string) => void
+  onSubmitOrder?: (orderId: string, details: ShippingDetails) => void
   status: string;
   isLast: boolean;
 }
@@ -78,9 +78,7 @@ const OrderListItem: React.FC<OrderListItemProps> = ({ product, amount, price, o
   }
 
   const handleShippingDetailsSubmit = (details: ShippingDetails) => {
-    // Frontend only: no API call for the shipping details themselves.
-    console.log('Shipping details submitted:', details)
-    onSubmitOrder?.(orderId)
+    onSubmitOrder?.(orderId, details)
   }
 
   return (

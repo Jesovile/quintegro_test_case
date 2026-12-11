@@ -17,3 +17,6 @@ export const PAYMENT_METHODS: PaymentMethodOption[] = [
 
 // Card payment methods that will be routed through Stripe once it's integrated.
 export const CARD_PAYMENT_METHODS: PaymentMethod[] = ['visa', 'mastercard']
+
+export const isCardPaymentMethod = (method: PaymentMethod | ''): method is PaymentMethod =>
+  method !== '' && CARD_PAYMENT_METHODS.includes(method)

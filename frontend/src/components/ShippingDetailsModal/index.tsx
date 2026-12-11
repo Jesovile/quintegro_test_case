@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import AddressFields, { AddressField } from './AddressFields'
 import PaymentMethodSelector from './PaymentMethodSelector'
 import CardDetailsFields, { CardDetailField, CardDetailsValues } from './CardDetailsFields'
-import { CARD_PAYMENT_METHODS, PaymentMethod } from './constants'
+import { PaymentMethod, isCardPaymentMethod } from './constants'
 import { processCardPayment } from './cardPaymentService'
 
 export interface ShippingDetails {
@@ -49,9 +49,6 @@ const INITIAL_FORM: ShippingDetails = {
   cardDetails: INITIAL_CARD_DETAILS,
 }
 
-const isCardPaymentMethod = (method: PaymentMethod | ''): method is PaymentMethod =>
-  method !== '' && CARD_PAYMENT_METHODS.includes(method)
-
 const ShippingDetailsModal: React.FC<ShippingDetailsModalProps> = ({
   open,
   onOpenChange,
@@ -60,11 +57,13 @@ const ShippingDetailsModal: React.FC<ShippingDetailsModalProps> = ({
   const [form, setForm] = useState<ShippingDetails>(INITIAL_FORM)
   const [errors, setErrors] = useState<FormErrors>({})
   const [cardErrors, setCardErrors] = useState<CardFormErrors>({})
+  const [isCheckingCard, setIsCheckingCard] = useState(false)
 
   const resetAndClose = () => {
     setForm(INITIAL_FORM)
     setErrors({})
     setCardErrors({})
+    setIsCheckingCard(false)
     onOpenChange(false)
   }
 
@@ -123,11 +122,17 @@ const ShippingDetailsModal: React.FC<ShippingDetailsModalProps> = ({
     }
 
     if (isCardPaymentMethod(form.paymentMethod)) {
-      await processCardPayment({ paymentMethod: form.paymentMethod, cardDetails: form.cardDetails })
+      setIsCheckingCard(true)
+      // Simulated check delay + the (stubbed) card verification request run
+      // together; replace processCardPayment's body with a real Stripe call
+      // once that's wired up.
+      await Promise.all([
+        processCardPayment({ paymentMethod: form.paymentMethod, cardDetails: form.cardDetails }),
+        new Promise((resolve) => setTimeout(resolve, 5000)),
+      ])
+      setIsCheckingCard(false)
     }
 
-    // Frontend only: no backend call here. Just report the collected
-    // shipping details to the caller (which currently just logs them).
     onSubmit(form)
     resetAndClose()
   }
@@ -157,18 +162,32 @@ const ShippingDetailsModal: React.FC<ShippingDetailsModalProps> = ({
           />
 
           {isCardPaymentMethod(form.paymentMethod) && (
-            <CardDetailsFields
-              values={form.cardDetails}
-              errors={cardErrors}
-              onChange={handleCardFieldChange}
-            />
+            <>
+              <CardDetailsFields
+                values={form.cardDetails}
+                errors={cardErrors}
+                onChange={handleCardFieldChange}
+              />
+              {isCheckingCard && (
+                <p className="text-sm text-gray-600">Card info checking</p>
+              )}
+            </>
           )}
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={resetAndClose}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={resetAndClose}
+              disabled={isCheckingCard}
+            >
               Cancel
             </Button>
-            <Button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white">
+            <Button
+              type="submit"
+              className="bg-blue-600 hover:bg-blue-700 text-white"
+              disabled={isCheckingCard}
+            >
               Confirm
             </Button>
           </DialogFooter>

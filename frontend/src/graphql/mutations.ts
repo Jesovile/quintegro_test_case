@@ -11,8 +11,18 @@ export const LOGIN = gql`
 
 // Mutation to submit an order
 export const SUBMIT_ORDER = gql`
-  mutation SubmitOrder($orderId: ID!) {
-    submitOrder(orderId: $orderId)
+  mutation SubmitOrder(
+    $orderId: ID!
+    $shippingAddress: AddressInput!
+    $paymentMethod: PaymentMethod!
+    $card: CardInput
+  ) {
+    submitOrder(
+      orderId: $orderId
+      shippingAddress: $shippingAddress
+      paymentMethod: $paymentMethod
+      card: $card
+    )
   }
 `;
 

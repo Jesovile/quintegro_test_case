@@ -18,8 +18,6 @@ export interface CardPaymentResult {
 export async function processCardPayment({
   paymentMethod,
 }: CardPaymentRequest): Promise<CardPaymentResult> {
-  window.alert(
-    `Payment via ${paymentMethod} is not connected yet. This will be processed through Stripe in the future.`
-  )
+  console.log(`Checking ${paymentMethod} card info (stub, not yet connected to Stripe)`)
   return { success: true }
 }

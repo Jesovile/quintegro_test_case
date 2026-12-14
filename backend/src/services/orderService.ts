@@ -151,6 +151,12 @@ export class OrderService {
   }
 
   private transformToDTO(order: OrderRecord): OrderDTO {
+    if (order.receipt) {
+      return {
+        orderId: order.orderId, status: order.status, products: [],
+        receipt: structuredClone(order.receipt)
+      };
+    }
     const products = order.products.map(item => {
       const product = this.productRepository.findById(item.id);
       if (!product) {
@@ -183,6 +189,7 @@ export class OrderService {
     return {
       orderId: order.orderId,
       status: order.status,
+      pendingAttemptId: order.pendingAttemptId,
       products: Array.from(uniqueProducts.values())
     };
   }

@@ -1,8 +1,9 @@
+import { CheckoutService, QuoteInput, CheckoutInput } from '../services/checkoutService';
 import { OrderService } from '../services/orderService';
 import { AuthService } from '../services/authService';
 import { PromoService } from '../services/promoService';
 
-export const createResolvers = (orderService: OrderService, authService: AuthService, promoService: PromoService) => {
+export const createResolvers = (orderService: OrderService, authService: AuthService, promoService: PromoService, checkout: CheckoutService) => {
   const extractUserIdFromToken = (context: any): string | null => {
     const authHeader = context.req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -19,8 +20,29 @@ export const createResolvers = (orderService: OrderService, authService: AuthSer
     return decoded.userId;
   };
 
+  function owner(context: unknown) {
+    const id = extractUserIdFromToken(context);
+    if (!id) throw new Error('Authentication required');
+    return id;
+  }
+
   return {
     Query: {
+      checkoutProfile: (_: unknown, __: unknown, context: unknown) => {
+        const userId = extractUserIdFromToken(context);
+        if (!userId) throw new Error('Authentication required');
+        return checkout.checkoutProfile(userId);
+      },
+      deliveryOptions: (_: unknown, { address }: Pick<QuoteInput, 'address'>, context: unknown) => {
+        if (!extractUserIdFromToken(context)) throw new Error('Authentication required');
+        return checkout.deliveryOptions(address);
+      },
+      checkoutQuote: (_: unknown, { input }: { input: QuoteInput }, context: unknown) => {
+        const userId = extractUserIdFromToken(context);
+        if (!userId) throw new Error('Authentication required');
+        return checkout.checkCheckout(userId, input);
+      },
+
       orders: async (parent: any, args: any, context: any) => {
         const userId = extractUserIdFromToken(context);
         if (!userId) {
@@ -98,22 +120,14 @@ export const createResolvers = (orderService: OrderService, authService: AuthSer
         }
       },
 
-      submitOrder: async (parent: any, { orderId }: { orderId: string }, context: any) => {
-        const userId = extractUserIdFromToken(context);
-        if (!userId) {
-          throw new Error('Authentication required');
-        }
-
-        try {
-          const success = await orderService.submitOrder(orderId, userId);
-          if (!success) {
-            throw new Error('Order not found or access denied');
-          }
-          return success;
-        } catch (error) {
-          throw new Error('Failed to submit order');
-        }
-      },
+      prepareCard: (_: unknown, args: { testCardId: string }, context: unknown) =>
+        checkout.providers.CARD.prepare(owner(context), args.testCardId),
+      authorizePayPal: (_: unknown, args: { approved: boolean }, context: unknown) =>
+        checkout.providers.PAYPAL.authorize(owner(context), args.approved),
+      checkout: (_: unknown, args: { input: CheckoutInput }, context: unknown) =>
+        checkout.checkout(owner(context), args.input),
+      reconcileCheckout: (_: unknown, args: { orderId: string; attemptId: string }, context: unknown) =>
+        checkout.reconcileCheckout(owner(context), args.orderId, args.attemptId),
 
       deleteProductFromOrder: async (parent: any, { orderId, productId }: { orderId: string, productId: string }, context: any) => {
         const userId = extractUserIdFromToken(context);
@@ -122,6 +136,7 @@ export const createResolvers = (orderService: OrderService, authService: AuthSer
         }
 
         try {
+          if (!checkout.canDelete(orderId)) throw new Error('Order unavailable');
           const updatedOrder = await orderService.deleteProductFromOrder(orderId, productId, userId);
           if (!updatedOrder) {
             throw new Error('Order not found or access denied');

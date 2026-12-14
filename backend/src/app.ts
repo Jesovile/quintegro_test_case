@@ -1,3 +1,5 @@
+import { CheckoutService } from './services/checkoutService';
+import { MockDeliveryService } from './services/deliveryService';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -111,7 +113,8 @@ export class App {
     const promoService = new PromoService(promoRepository);
 
     // Create Apollo Server
-    const apolloServer = createApolloServer(orderService, authService, promoService);
+    const checkout = new CheckoutService(orderRepository, orderService, promoService, new MockDeliveryService());
+    const apolloServer = createApolloServer(orderService, authService, promoService, checkout);
     await apolloServer.start();
 
     // Apply Apollo Server middleware

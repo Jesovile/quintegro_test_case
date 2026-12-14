@@ -1,3 +1,28 @@
+import type { Address, Delivery } from '../services/deliveryService';
+import type { Outcome } from '../services/paymentService';
+
+export interface Receipt {
+  orderId: string;
+  items: readonly ReceiptItem[];
+  address: Address;
+  phone: string;
+  delivery: Delivery;
+  payment: 'CARD' | 'PAYPAL';
+  promo: string | null;
+  quote: {
+    subtotalCents: number; discountCents: number; percent: number;
+    deliveryCents: number; totalCents: number;
+  };
+}
+
+export interface Attempt {
+  id: string;
+  providerKey: string;
+  fingerprint: string;
+  snapshot: Receipt;
+  outcome: Outcome;
+}
+
 export interface UserRecord {
   id: string;
   name: string;
@@ -25,7 +50,16 @@ export interface ProductRecord {
   image: string;
 }
 
+export interface ReceiptItem {
+  readonly title: string;
+  readonly priceCents: number;
+  readonly amount: number;
+}
+
 export interface OrderRecord {
+  attempts?: Attempt[];
+  pendingAttemptId?: string;
+  receipt?: Receipt;
   orderId: string;
   userId: string;
   status: 'created' | 'submited' | 'finished';
@@ -39,6 +73,8 @@ export interface OrderRecord {
 }
 
 export interface OrderDTO {
+  pendingAttemptId?: string;
+  receipt?: Receipt;
   orderId: string;
   status: 'created' | 'submited' | 'finished';
   products: Array<{

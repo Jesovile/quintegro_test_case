@@ -1,7 +1,9 @@
+import OrderReceipt, { Receipt } from './OrderReceipt'
+import PaymentStatus from './PaymentStatus'
 import React, { useState } from 'react'
-import { useQuery, useMutation } from '@apollo/client'
+import { useApolloClient, useQuery } from '@apollo/client'
 import { GET_ORDERS } from '../graphql/queries'
-import { SUBMIT_ORDER, DELETE_PRODUCT_FROM_ORDER } from '../graphql/mutations'
+import Checkout, { Draft } from './Checkout'
 import OrderListItem from './OrderListItem'
 import OrderSum from './OrderSum'
 import { Loader2 } from 'lucide-react'
@@ -20,15 +22,18 @@ interface OrderItem {
 }
 
 interface Order {
+  pendingAttemptId?: string | null
+  receipt?: Receipt | null
   orderId: string
   status: 'created' | 'submited' | 'finished'
   products: OrderItem[]
 }
 
 const OrderList: React.FC = () => {
+  const client = useApolloClient()
   const [orders, setOrders] = useState<Order[]>([])
 
-  const { loading, error, refetch } = useQuery(GET_ORDERS, {
+  const { loading, error } = useQuery(GET_ORDERS, {
     onCompleted: (data) => {
       setOrders(data.orders || [])
     },
@@ -37,30 +42,8 @@ const OrderList: React.FC = () => {
     }
   })
 
-  const [submitOrder] = useMutation(SUBMIT_ORDER, {
-    onCompleted: () => {
-      refetch()
-    },
-    onError: (error) => {
-      console.error('Failed to submit order:', error)
-    }
-  })
-
-  const [_deleteProduct] = useMutation(DELETE_PRODUCT_FROM_ORDER, {
-    onCompleted: (data) => {
-      // Update local state with the returned order
-      setOrders(prevOrders => 
-        prevOrders.map(order => 
-          order.orderId === data.deleteProductFromOrder.orderId 
-            ? data.deleteProductFromOrder 
-            : order
-        )
-      )
-    },
-    onError: (error) => {
-      console.error('Failed to delete product:', error)
-    }
-  })
+  const [draft, setDraft] = useState<Draft | null>(null)
+  const [problem, setProblem] = useState('')
 
   const handleAmountChange = (productId: string, newAmount: number) => {
     setOrders(prevOrders => 
@@ -80,19 +63,42 @@ const OrderList: React.FC = () => {
       prevOrders.map(order => ({
         ...order,
         products: order.products.filter(item => item.product.id !== productId)
-      })).filter(order => order.products.length > 0)
+      })).filter(order => order.receipt || order.pendingAttemptId || order.products.length > 0)
     )
   }
 
-  const handleSubmitOrder = async (orderId: string) => {
-    try {
-      await submitOrder({
-        variables: { orderId }
-      })
-    } catch (error) {
-      console.error('Error submitting order:', error)
+  const onCheckout = (orderId: string) => {
+    const order = orders.find(item => item.orderId === orderId && item.status === 'created')
+    if (!order?.products.length) return setProblem('Order unavailable')
+    const products = order.products.map(({ product, price, amount }) => ({
+      id: product.id, title: product.title, price, amount
+    }))
+    if (products.some(({ amount }) => !Number.isInteger(amount))) return
+    if (products.some(({ amount }) => amount < 1 || amount > 10)) {
+      return setProblem('Enter a whole number from 1 to 10')
     }
+    setProblem('')
+    setDraft({ orderId, products })
   }
+
+  function handleReceipt(receipt: Receipt) {
+    const complete = (order: Order): Order => order.orderId === receipt.orderId
+      ? { ...order, receipt, pendingAttemptId: null, status: 'submited', products: [] }
+      : order
+    setOrders(previous => previous.map(complete))
+    setDraft(null)
+    client.cache.updateQuery<{ orders: Order[] }>({ query: GET_ORDERS }, data =>
+      data ? { ...data, orders: data.orders.map(complete) } : data)
+    client.cache.evict({ id: 'ROOT_QUERY', fieldName: 'order', args: { orderId: receipt.orderId } })
+  }
+
+  function handleFailure(orderId: string) {
+    setOrders(previous => previous.map(order => order.orderId === orderId
+      ? { ...order, pendingAttemptId: null } : order))
+    setProblem('Payment failed. Review the order before trying again.')
+  }
+
+  if (draft) return <Checkout onSuccess={handleReceipt} key={draft.orderId} draft={draft} onCancel={() => setDraft(null)} />
 
   if (loading) {
     return (
@@ -148,12 +154,19 @@ const OrderList: React.FC = () => {
         Your Orders
       </h1>
       
+      {problem && <p role="alert">{problem}</p>}
       {orders.map((order) => (
         <div key={order.orderId} className="mb-8 bg-white rounded-lg border border-gray-200 p-6 shadow-sm">
           <h2 className="text-xl font-semibold mb-6 text-gray-900 border-b border-gray-200 pb-3">
             Order #{order.orderId} - {order.status}
           </h2>
           
+          {order.receipt ? <OrderReceipt receipt={order.receipt} /> :
+            order.pendingAttemptId ? <PaymentStatus
+              key={order.pendingAttemptId}
+              submission={{ orderId: order.orderId, attemptId: order.pendingAttemptId }}
+              onSuccess={handleReceipt} onFailure={() => handleFailure(order.orderId)}
+            /> : <>
           {order.products.map((item, index) => (
             <OrderListItem
               key={item.product.id}
@@ -163,12 +176,13 @@ const OrderList: React.FC = () => {
               orderId={order.orderId}
               onAmountChange={handleAmountChange}
               onDelete={handleDelete}
-              onSubmitOrder={handleSubmitOrder}
+              onCheckout={onCheckout}
               status={order.status}
               isLast={index === order.products.length -1}
             />
           ))}
           <OrderSum orderId={order.orderId} products={order.products} />
+          </>}
         </div>
       ))}
     </div>

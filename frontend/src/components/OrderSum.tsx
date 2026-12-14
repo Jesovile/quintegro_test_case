@@ -29,16 +29,19 @@ const OrderSum: React.FC<OrderSumProps> = ({ orderId, products }) => {
     price: item.price
   }))
 
+  const invalidAmount = products.some(item => !Number.isInteger(item.amount))
   const { loading, error, data } = useQuery(GET_ORDER_SUM, {
     variables: {
       orderId,
       products: productsData
     },
-    skip: products.length === 0,
+    skip: invalidAmount || products.length === 0,
     onError: (error) => {
       console.error('Failed to calculate order sum:', error)
     }
   })
+
+  if (invalidAmount) return <p role="alert" className="text-red-700">Enter a whole number from 1 to 10.</p>
 
   if (loading) {
     return (
